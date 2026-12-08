@@ -1,0 +1,1153 @@
+:root {
+  --bg-base: #d9d4cd;
+  --bg-warm: #e6e0d7;
+  --bg-mist: #ccc7c0;
+  --ink-primary: #463f38;
+  --ink-secondary: #685f56;
+  --ink-muted: #8a8076;
+  --white-line: rgba(255, 255, 255, 0.84);
+  --white-soft: rgba(255, 255, 255, 0.55);
+  --white-glow: rgba(255, 253, 246, 0.92);
+  --accent-gold: #d4c49e;
+  --accent-blush: #e4cfc8;
+  --accent-prism: #efe6c7;
+
+  --font-serif: "Shippori Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+  --font-display: "Barlow Condensed", "Oswald", sans-serif;
+  --font-roman: "Cormorant Garamond", Georgia, serif;
+  --font-mono: "Space Mono", monospace;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink-primary);
+  background-color: var(--bg-base);
+  font-family: var(--font-serif);
+  line-height: 1.85;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.svg-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* =========================================
+   背景：和紙・羊皮紙の質感と淡い光彩
+   ========================================= */
+.bg-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 72% 38%, rgba(255, 252, 244, 0.65) 0%, rgba(232, 226, 217, 0.2) 38%, transparent 70%),
+    radial-gradient(circle at 20% 22%, rgba(215, 206, 198, 0.55) 0%, transparent 55%),
+    radial-gradient(circle at 82% 84%, rgba(226, 214, 203, 0.55) 0%, transparent 52%),
+    linear-gradient(155deg, #d7d3cd 0%, #dfdad2 42%, #d2ccc4 100%);
+  overflow: hidden;
+}
+
+.bg-cloud {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.55;
+  animation: cloudDrift 28s ease-in-out infinite alternate;
+}
+
+.bg-cloud--1 {
+  width: 55vw;
+  height: 55vw;
+  top: -12vw;
+  right: -8vw;
+  background: radial-gradient(circle, rgba(252, 245, 232, 0.72), rgba(229, 215, 200, 0.15) 70%);
+}
+
+.bg-cloud--2 {
+  width: 50vw;
+  height: 50vw;
+  bottom: -15vw;
+  left: -10vw;
+  background: radial-gradient(circle, rgba(214, 211, 216, 0.55), transparent 70%);
+  animation-delay: -9s;
+}
+
+.bg-cloud--3 {
+  width: 38vw;
+  height: 38vw;
+  top: 40%;
+  left: 35%;
+  background: radial-gradient(circle, rgba(247, 236, 215, 0.42), transparent 72%);
+  animation-delay: -18s;
+}
+
+@keyframes cloudDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(2.5vw, -1.8vw, 0) scale(1.08);
+  }
+}
+
+.bg-paper-texture {
+  position: absolute;
+  inset: -4%;
+  opacity: 0.45;
+  background-image:
+    radial-gradient(rgba(82, 72, 62, 0.06) 1px, transparent 0),
+    radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 0);
+  background-size: 28px 28px, 19px 19px;
+  background-position: 0 0, 11px 13px;
+  filter: url(#parchment-grain);
+  mix-blend-mode: multiply;
+}
+
+.light-particles {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.blessing-burst {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 40;
+  pointer-events: none;
+}
+
+/* =========================================
+   上部コントロールバー
+   ========================================= */
+.top-controls {
+  position: fixed;
+  top: 1.15rem;
+  right: 1.25rem;
+  z-index: 30;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.icon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  background: rgba(244, 240, 234, 0.56);
+  backdrop-filter: blur(8px);
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.icon-pill:hover {
+  background: rgba(255, 253, 249, 0.85);
+  border-color: #fff;
+  transform: translateY(-1px);
+}
+
+.audio-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.audio-bars span {
+  display: block;
+  width: 2px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 1px;
+  transition: height 0.2s ease;
+}
+
+.icon-pill.is-playing .audio-bars span {
+  animation: soundBar 1s ease-in-out infinite;
+}
+
+.icon-pill.is-playing .audio-bars span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.icon-pill.is-playing .audio-bars span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes soundBar {
+  0%, 100% {
+    height: 4px;
+  }
+  50% {
+    height: 11px;
+  }
+}
+
+/* =========================================
+   共通レイアウト・スクロール表示
+   ========================================= */
+.page-wrapper {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 0.9s var(--ease-out-soft), transform 0.9s var(--ease-out-soft);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* =========================================
+   1. ヒーローセクション
+   ========================================= */
+.hero-section {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4.5rem 0 3.5rem;
+}
+
+.hero-stage {
+  position: relative;
+  width: min(92vw, 600px);
+  min-height: min(92vw, 600px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1.25rem;
+}
+
+/* 右寄りの白い日輪と放射状光線 */
+.sun-halo {
+  position: absolute;
+  top: 52%;
+  left: 63%;
+  width: min(74vw, 440px);
+  height: min(74vw, 440px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.sun-disc {
+  position: absolute;
+  inset: 28%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 252, 245, 0.72) 55%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  box-shadow: 0 0 60px rgba(255, 253, 244, 0.75);
+  animation: sunPulse 7s ease-in-out infinite alternate;
+}
+
+.sun-rays {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 255, 255, 0.38) 0deg 0.8deg,
+    transparent 0.8deg 8.2deg
+  );
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 20%, rgba(0, 0, 0, 0.45) 52%, transparent 74%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 0.95) 20%, rgba(0, 0, 0, 0.45) 52%, transparent 74%);
+  opacity: 0.72;
+  animation: raysSpin 95s linear infinite;
+}
+
+@keyframes sunPulse {
+  0% {
+    transform: scale(0.98);
+    opacity: 0.84;
+  }
+  100% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes raysSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 浮遊する白いボケ玉 */
+.bokeh-orb {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.12) 68%, transparent 100%);
+  pointer-events: none;
+  z-index: 1;
+  animation: orbFloat 10s ease-in-out infinite alternate;
+}
+
+.bokeh-orb--1 {
+  width: 44px;
+  height: 44px;
+  top: 44%;
+  left: 16%;
+}
+
+.bokeh-orb--2 {
+  width: 34px;
+  height: 34px;
+  top: 56%;
+  left: 12%;
+  opacity: 0.7;
+  animation-delay: -3.5s;
+}
+
+.bokeh-orb--3 {
+  width: 48px;
+  height: 48px;
+  bottom: 18%;
+  left: 8%;
+  opacity: 0.65;
+  animation-delay: -6s;
+}
+
+@keyframes orbFloat {
+  0% {
+    transform: translateY(0px) scale(1);
+  }
+  100% {
+    transform: translateY(-10px) scale(1.06);
+  }
+}
+
+/* 二重菱形フレーム */
+.diamond-frame {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.diamond-frame svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.hero-diamond {
+  inset: 2%;
+  opacity: 0.92;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  max-width: min(92vw, 540px);
+  animation: heroFadeIn 1.3s var(--ease-out-soft) both;
+}
+
+@keyframes heroFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-flower {
+  width: min(56vw, 240px);
+  margin: 0 auto 0.5rem;
+}
+
+.hero-flower svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.hero-flower .draw-path {
+  stroke-dasharray: 900;
+  stroke-dashoffset: 900;
+  animation: drawInk 2.4s var(--ease-out-soft) 0.25s forwards;
+}
+
+@keyframes drawInk {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.hero-eyebrow {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.34em;
+  color: var(--ink-secondary);
+}
+
+.hero-title {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.hero-title-main {
+  font-family: var(--font-serif);
+  font-size: clamp(1.32rem, 4.3vw, 2.25rem);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  color: var(--ink-primary);
+  text-shadow: 0 1px 16px rgba(255, 255, 255, 0.85);
+}
+
+.hero-title-sub {
+  font-family: var(--font-roman);
+  font-style: italic;
+  font-size: clamp(1.08rem, 2.8vw, 1.38rem);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  white-space: nowrap;
+  color: var(--ink-secondary);
+}
+
+.hero-whisper {
+  margin: 1.15rem auto 1.6rem;
+  font-size: 0.92rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+  max-width: 340px;
+}
+
+.hero-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.btn-blessing {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.78rem 2rem;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: rgba(255, 252, 246, 0.56);
+  backdrop-filter: blur(6px);
+  color: var(--ink-primary);
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.3s var(--ease-out-soft), background-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.btn-blessing::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(70, 63, 56, 0.22);
+  pointer-events: none;
+}
+
+.btn-blessing:hover {
+  background: rgba(255, 254, 250, 0.88);
+  box-shadow: 0 8px 28px rgba(255, 252, 240, 0.85);
+  transform: translateY(-2px);
+}
+
+.btn-blessing:active {
+  transform: translateY(0);
+}
+
+.btn-blessing-glow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.7) 50%, transparent 80%);
+  transform: translateX(-110%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+
+.btn-blessing:hover .btn-blessing-glow {
+  transform: translateX(110%);
+}
+
+.scroll-hint {
+  margin-top: 2rem;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  color: var(--ink-secondary);
+  opacity: 0.82;
+  transition: opacity 0.25s ease;
+}
+
+.scroll-hint:hover {
+  opacity: 1;
+}
+
+.scroll-hint-text {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.28em;
+}
+
+.scroll-hint-line {
+  width: 1px;
+  height: 36px;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.9), rgba(70, 63, 56, 0.35));
+  animation: scrollLine 2.4s ease-in-out infinite;
+}
+
+@keyframes scrollLine {
+  0%, 100% {
+    transform: scaleY(0.75);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+/* =========================================
+   2. 7日間の花と詩セクション
+   ========================================= */
+.days-section {
+  padding: 4.5rem 0 5rem;
+}
+
+.section-header {
+  text-align: center;
+  margin-bottom: 3.2rem;
+}
+
+.section-kicker {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.32em;
+  color: var(--ink-muted);
+}
+
+.section-title {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.35rem, 3.2vw, 1.85rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+
+.section-desc {
+  margin: 0 auto;
+  max-width: 500px;
+  font-size: 0.9rem;
+  color: var(--ink-secondary);
+  letter-spacing: 0.05em;
+}
+
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.2rem 1.8rem;
+  align-items: center;
+}
+
+/* 7番目（SUNDAY）を中央列へ美しく配置（3列時） */
+.day-card:nth-child(7) {
+  grid-column: 2;
+}
+
+.day-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.6rem 0.25rem 1.1rem;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.45s var(--ease-out-soft);
+}
+
+.day-card:hover,
+.day-card:focus-visible {
+  transform: translateY(-6px);
+  outline: none;
+}
+
+.day-stage {
+  position: relative;
+  width: min(76vw, 290px);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 曜日名：左上上部に白抜き太字サンセリフ（画像の MONDAY 等と同じ位置感） */
+.day-label {
+  position: absolute;
+  top: 7%;
+  left: 6%;
+  z-index: 3;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.18rem, 2.2vw, 1.48rem);
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 2px 14px rgba(130, 120, 108, 0.28);
+  pointer-events: none;
+}
+
+/* 菱形左上斜辺に沿った45度回転のローマ字ポエム */
+.day-poem-slant {
+  position: absolute;
+  top: 29%;
+  left: 11%;
+  width: 48%;
+  transform: rotate(-45deg);
+  transform-origin: center center;
+  z-index: 3;
+  pointer-events: none;
+  text-align: left;
+}
+
+.day-poem-slant span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  line-height: 1.95;
+  letter-spacing: 0.26em;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 6px rgba(96, 86, 76, 0.35);
+  white-space: nowrap;
+}
+
+/* 日曜日（リース）は中央に詩を配置 */
+.day-card--sunday .day-poem-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  pointer-events: none;
+  padding: 0 22%;
+}
+
+.day-card--sunday .day-poem-center span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  line-height: 2;
+  letter-spacing: 0.22em;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 8px rgba(84, 76, 68, 0.45);
+}
+
+.day-botanical {
+  position: relative;
+  z-index: 2;
+  width: 78%;
+  height: 78%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.55s var(--ease-out-soft), filter 0.45s ease;
+}
+
+.day-botanical svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.day-card:hover .day-botanical,
+.day-card:focus-visible .day-botanical {
+  transform: scale(1.045);
+  filter: drop-shadow(0 0 14px rgba(255, 252, 242, 0.85));
+}
+
+.day-card .diamond-frame {
+  transition: opacity 0.4s ease, filter 0.4s ease;
+}
+
+.day-card:hover .diamond-frame,
+.day-card:focus-visible .diamond-frame {
+  filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.9));
+}
+
+.day-caption {
+  margin-top: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.18rem;
+}
+
+.day-flower-jp {
+  font-size: 0.86rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-primary);
+}
+
+.day-open-hint {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: var(--ink-muted);
+  opacity: 0.78;
+  transition: opacity 0.25s ease, color 0.25s ease;
+}
+
+.day-card:hover .day-open-hint,
+.day-card:focus-visible .day-open-hint {
+  opacity: 1;
+  color: var(--ink-primary);
+}
+
+/* =========================================
+   3. お手紙セクション
+   ========================================= */
+.letter-section {
+  padding: 2.5rem 0 6rem;
+}
+
+.letter-card {
+  position: relative;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: clamp(2.2rem, 5vw, 4rem) clamp(1.5rem, 5vw, 3.8rem);
+  background: rgba(252, 249, 244, 0.52);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 24px 60px rgba(96, 86, 76, 0.08),
+    inset 0 0 0 6px rgba(255, 255, 255, 0.28);
+}
+
+.letter-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(70, 63, 56, 0.34);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.letter-corner--tl {
+  top: 12px;
+  left: 12px;
+  border-width: 1px 0 0 1px;
+}
+
+.letter-corner--tr {
+  top: 12px;
+  right: 12px;
+  border-width: 1px 1px 0 0;
+}
+
+.letter-corner--bl {
+  bottom: 12px;
+  left: 12px;
+  border-width: 0 0 1px 1px;
+}
+
+.letter-corner--br {
+  bottom: 12px;
+  right: 12px;
+  border-width: 0 1px 1px 0;
+}
+
+.letter-inner {
+  text-align: center;
+}
+
+.letter-crest {
+  width: 96px;
+  margin: 0 auto 0.9rem;
+  opacity: 0.88;
+}
+
+.letter-kicker {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.3em;
+  color: var(--ink-muted);
+}
+
+.letter-heading {
+  margin: 0 0 2rem;
+  font-size: clamp(1.25rem, 3vw, 1.65rem);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+
+.letter-body {
+  text-align: left;
+  max-width: 540px;
+  margin: 0 auto 2.2rem;
+  font-size: 0.98rem;
+  line-height: 2.05;
+  letter-spacing: 0.06em;
+  color: var(--ink-primary);
+}
+
+.letter-body p {
+  margin: 0 0 1.2em;
+}
+
+.letter-body p:last-child {
+  margin-bottom: 0;
+}
+
+.letter-signature {
+  margin: 0 0 2rem;
+  font-family: var(--font-roman);
+  font-style: italic;
+  font-size: 1.08rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+}
+
+.letter-signature span {
+  display: inline-block;
+  margin-top: 0.25rem;
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-size: 0.98rem;
+  letter-spacing: 0.14em;
+  color: var(--ink-primary);
+}
+
+.btn-subtle {
+  padding: 0.65rem 1.45rem;
+  border: 1px solid rgba(70, 63, 56, 0.28);
+  background: rgba(255, 255, 255, 0.45);
+  color: var(--ink-primary);
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.btn-subtle:hover {
+  background: rgba(255, 255, 255, 0.84);
+  border-color: rgba(70, 63, 56, 0.55);
+}
+
+.btn-text {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.btn-text:hover {
+  color: var(--ink-primary);
+}
+
+/* =========================================
+   フッター
+   ========================================= */
+.site-footer {
+  padding: 1.5rem 1rem 3rem;
+  text-align: center;
+}
+
+.footer-poem {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  color: var(--ink-muted);
+}
+
+/* =========================================
+   モーダル
+   ========================================= */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(70, 63, 56, 0.28);
+  backdrop-filter: blur(8px);
+  animation: modalFade 0.25s ease;
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+@keyframes modalFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-card {
+  position: relative;
+  width: min(92vw, 520px);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 2.3rem 2rem 2.1rem;
+  background: linear-gradient(160deg, rgba(249, 246, 241, 0.97), rgba(235, 229, 221, 0.96));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 28px 70px rgba(45, 38, 30, 0.22);
+  text-align: center;
+}
+
+.modal-card--form {
+  width: min(94vw, 560px);
+  text-align: left;
+}
+
+.modal-close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.9rem;
+  width: 34px;
+  height: 34px;
+  border: none;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  color: var(--ink-primary);
+}
+
+.modal-day-visual {
+  width: 150px;
+  height: 150px;
+  margin: 0 auto 0.65rem;
+}
+
+.modal-day-visual svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.modal-day-kicker {
+  margin: 0 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink-secondary);
+}
+
+.modal-day-romaji {
+  margin: 0 0 0.95rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  color: var(--ink-muted);
+}
+
+.modal-day-flower {
+  margin: 0 0 0.85rem;
+  font-size: 1.2rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+.modal-day-message {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.95;
+  letter-spacing: 0.05em;
+  color: var(--ink-primary);
+}
+
+.customize-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.2rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+}
+
+.customize-note {
+  margin: 0 0 1.25rem;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.customize-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.form-field span {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+}
+
+.form-field input,
+.form-field textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgba(70, 63, 56, 0.24);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink-primary);
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.form-field input:focus,
+.form-field textarea:focus {
+  outline: none;
+  border-color: var(--ink-primary);
+  background: #fff;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.share-feedback {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+}
+
+/* =========================================
+   レスポンシブ調整
+   ========================================= */
+@media (max-width: 940px) {
+  .days-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .day-card:nth-child(7) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .top-controls {
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+
+  .pill-label {
+    display: none;
+  }
+
+  .hero-stage {
+    width: 92vw;
+    min-height: 92vw;
+    padding: 1.75rem 1rem;
+  }
+
+  .days-grid {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .day-card:nth-child(7) {
+    grid-column: auto;
+  }
+
+  .day-poem-slant span {
+    font-size: 0.5rem;
+    letter-spacing: 0.2em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

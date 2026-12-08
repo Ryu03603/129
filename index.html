@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>お誕生日おめでとう — Happybirthday Fulon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Shippori+Mincho:wght@400;500;600&family=Space+Mono&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css?v=4" />
+</head>
+<body>
+  <!-- 和紙・羊皮紙のような質感用SVGフィルタ -->
+  <svg class="svg-filters" aria-hidden="true">
+    <defs>
+      <filter id="parchment-grain" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="4" stitchTiles="stitch" result="noise" />
+        <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.08 0" in="noise" result="coloredNoise" />
+        <feComposite operator="in" in2="SourceGraphic" />
+      </filter>
+      <filter id="soft-glow">
+        <feGaussianBlur stdDeviation="4" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- 背景レイヤー：淡い雲・グラデーション・紙質感・浮遊する光の粒 -->
+  <div class="bg-atmosphere" aria-hidden="true">
+    <div class="bg-cloud bg-cloud--1"></div>
+    <div class="bg-cloud bg-cloud--2"></div>
+    <div class="bg-cloud bg-cloud--3"></div>
+    <div class="bg-paper-texture"></div>
+    <canvas id="light-particles" class="light-particles"></canvas>
+  </div>
+
+  <!-- 画面上部の控えめなコントロールバー -->
+  <header class="top-controls">
+    <button id="audio-toggle" class="icon-pill" type="button" aria-label="オルゴール音楽を再生・停止" title="静かな音色を聴く">
+      <span class="audio-bars" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+      <span class="pill-label">Sound Off</span>
+    </button>
+
+    <!-- <button id="customize-open" class="icon-pill" type="button" aria-label="名前やメッセージを編集" title="お名前やメッセージをカスタマイズ">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+      </svg>
+      <span class="pill-label">Customize</span>
+    </button> -->
+  </header>
+
+  <main class="page-wrapper">
+    <!-- 1. ヒーローセクション（中央モチーフ・日輪・二重菱形・一輪の花とタイトル） -->
+    <section class="hero-section" aria-label="誕生日の祝福タイトル">
+      <div class="hero-stage">
+        <!-- 放射状の光と白い日輪 -->
+        <div class="sun-halo" aria-hidden="true">
+          <div class="sun-rays"></div>
+          <div class="sun-disc"></div>
+        </div>
+
+        <!-- ぼんやり漂う白い光の玉 -->
+        <div class="bokeh-orb bokeh-orb--1" aria-hidden="true"></div>
+        <div class="bokeh-orb bokeh-orb--2" aria-hidden="true"></div>
+        <div class="bokeh-orb bokeh-orb--3" aria-hidden="true"></div>
+
+        <!-- 二重菱形フレーム -->
+        <div class="diamond-frame hero-diamond" data-diamond-frame="hero" aria-hidden="true"></div>
+
+        <!-- 中央コンテンツ -->
+        <div class="hero-content">
+          <div id="hero-flower-mount" class="hero-flower" aria-hidden="true"></div>
+
+          <p class="hero-eyebrow" id="display-date">FOR YOUR SPECIAL DAY</p>
+          <h1 class="hero-title">
+            <span class="hero-title-main" id="display-title">お誕生日おめでとう</span>
+            <span class="hero-title-sub" id="display-subtitle">Happybirthday <span id="display-recipient">Fulon</span></span>
+          </h1>
+
+          <p class="hero-whisper" id="display-whisper">
+            誰かが綴った物語の、新しい一行目が今日からはじまる。
+          </p>
+
+          <div class="hero-actions">
+            <button id="bless-trigger" class="btn-blessing" type="button">
+              <span class="btn-blessing-glow" aria-hidden="true"></span>
+              <span>光の祝福を贈る</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <a href="#seven-days" class="scroll-hint" aria-label="下へスクロール">
+        <span class="scroll-hint-text">SEVEN DAYS OF BLESSING</span>
+        <span class="scroll-hint-line" aria-hidden="true"></span>
+      </a>
+    </section>
+
+    <!-- 2. 7日間の花と詩のセクション（MONDAY 〜 SUNDAY の菱形グリッド） -->
+    <section id="seven-days" class="days-section" aria-labelledby="days-heading">
+      <div class="section-header reveal">
+        <p class="section-kicker">WEEK OF FLOWERS</p>
+        <h2 id="days-heading" class="section-title">七つの日に寄り添う、花と祝福</h2>
+        <p class="section-desc">
+          それぞれの曜日の菱形に触れると、優しい言葉がそっと浮かび上がります。
+        </p>
+      </div>
+
+      <div id="days-grid" class="days-grid">
+        <!-- JS (botanicals.js / script.js) により MONDAY〜SUNDAY の7カードを生成 -->
+      </div>
+    </section>
+
+    <!-- 3. 誕生日の手紙セクション -->
+    <section id="letter-section" class="letter-section" aria-labelledby="letter-heading">
+      <article class="letter-card reveal">
+        <div class="letter-corner letter-corner--tl" aria-hidden="true"></div>
+        <div class="letter-corner letter-corner--tr" aria-hidden="true"></div>
+        <div class="letter-corner letter-corner--bl" aria-hidden="true"></div>
+        <div class="letter-corner letter-corner--br" aria-hidden="true"></div>
+
+        <div class="letter-inner">
+          <div id="letter-crest-mount" class="letter-crest" aria-hidden="true"></div>
+          <p class="letter-kicker">A LETTER FOR YOU</p>
+          <h2 id="letter-heading" class="letter-heading">
+            <span id="letter-recipient-line">Dear Fulon,</span>
+          </h2>
+
+          <div class="letter-body" id="display-letter">
+            <p>お誕生日おめでとうございます。</p>
+            <p>あなたの毎日が、柔らかな光と穏やかな幸せに包まれますように。</p>
+            <p>もし叶うなら、この季節の優しい記憶とともに、今日という日がいつまでも温かく心に残りますように。</p>
+            <p>生まれてきてくれて、本当にありがとう。これからの一年にも、たくさんの祝福が降り注ぎますように。</p>
+          </div>
+
+          <p class="letter-signature">
+            With warmest wishes,<br />
+            <span id="display-sender">心からの祝福を込めて</span>
+          </p>
+
+          <div class="letter-footer-action">
+            <button id="candle-wish-btn" class="btn-subtle" type="button">
+              もう一度、光の花を咲かせる
+            </button>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p class="footer-poem">nemuru anoko ni syukuhukuwo — May every tomorrow bloom softly.</p>
+  </footer>
+
+  <!-- 曜日カード詳細モーダル -->
+  <div id="day-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-day-name" hidden>
+    <div class="modal-card modal-card--day">
+      <button id="day-modal-close" class="modal-close" type="button" aria-label="閉じる">&times;</button>
+      <div class="modal-day-visual" id="modal-day-visual" aria-hidden="true"></div>
+      <p class="modal-day-kicker" id="modal-day-name">MONDAY</p>
+      <p class="modal-day-romaji" id="modal-day-romaji"></p>
+      <h3 class="modal-day-flower" id="modal-day-flower"></h3>
+      <p class="modal-day-message" id="modal-day-message"></p>
+    </div>
+  </div>
+
+  <!-- カスタマイズ＆共有リンクモーダル（いったんコメントアウト）
+  <div id="customize-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="customize-heading" hidden>
+    <div class="modal-card modal-card--form">
+      <button id="customize-close" class="modal-close" type="button" aria-label="閉じる">&times;</button>
+      <p class="modal-day-kicker">CUSTOMIZE</p>
+      <h3 id="customize-heading" class="customize-title">お祝いの言葉を書き換える</h3>
+      <p class="customize-note">お名前やメッセージを変更して、「共有URLをコピー」すると、そのまま相手へ贈ることができます。</p>
+
+      <form id="customize-form" class="customize-form">
+        <label class="form-field">
+          <span>贈る相手のお名前</span>
+          <input type="text" id="input-recipient" maxlength="40" placeholder="例：〇〇ちゃんへ / あなたへ" />
+        </label>
+
+        <label class="form-field">
+          <span>日付・記念日のラベル</span>
+          <input type="text" id="input-date" maxlength="40" placeholder="例：2026.12.08 — HAPPY BIRTHDAY" />
+        </label>
+
+        <label class="form-field">
+          <span>メインタイトル</span>
+          <input type="text" id="input-title" maxlength="40" placeholder="例：お誕生日おめでとう" />
+        </label>
+
+        <label class="form-field">
+          <span>サブタイトル（詩の一行）</span>
+          <input type="text" id="input-whisper" maxlength="80" placeholder="例：誰かが綴った物語の、新しい一行目が今日からはじまる。" />
+        </label>
+
+        <label class="form-field">
+          <span>お手紙の本文（改行で段落になります）</span>
+          <textarea id="input-letter" rows="5"></textarea>
+        </label>
+
+        <label class="form-field">
+          <span>贈り主のお名前</span>
+          <input type="text" id="input-sender" maxlength="40" placeholder="例：心からの祝福を込めて" />
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-blessing">変更を反映する</button>
+          <button type="button" id="copy-share-url" class="btn-subtle">共有URLをコピー</button>
+          <button type="button" id="reset-defaults" class="btn-text">初期値に戻す</button>
+        </div>
+        <p id="share-feedback" class="share-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </div>
+  -->
+
+  <!-- BGMオーディオ -->
+  <audio id="bgm-audio" src="レムの魔法.mp3" loop preload="auto"></audio>
+
+  <!-- 花びら・光の祝福オーバーレイ用キャンバス -->
+  <canvas id="blessing-burst" class="blessing-burst" aria-hidden="true"></canvas>
+
+  <script src="botanicals.js?v=4"></script>
+  <script src="script.js?v=4"></script>
+</body>
+</html>
