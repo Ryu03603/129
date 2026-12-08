@@ -401,16 +401,60 @@
   }
 
   // =========================================
-  // 6. BGM再生（「レムの魔法.mp3」・かなり小さめの音量）
+  // 6. BGM再生（「レムの魔法.mp3」・PC/スマホ共通で1/5の極小音量）
   // =========================================
-  var BGM_VOLUME = 0.08;
+  var BGM_VOLUME = 0.016;
   var BGM_SOURCES = ["レムの魔法.mp3", "../レムの魔法.mp3"];
   var audioState = {
     element: document.getElementById("bgm-audio"),
     playing: false,
     userMuted: false,
     sourceIndex: 0,
+    ctx: null,
+    gainNode: null,
+    graphConnected: false,
   };
+
+  function ensureAudioGain() {
+    var bgm = audioState.element;
+    if (!bgm) return false;
+
+    // file:// 時は CORS 制限を避けるため通常の volume プロパティを使用
+    if (window.location.protocol === "file:") {
+      bgm.volume = BGM_VOLUME;
+      return false;
+    }
+
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      bgm.volume = BGM_VOLUME;
+      return false;
+    }
+
+    try {
+      if (!audioState.ctx) {
+        audioState.ctx = new AudioCtx();
+      }
+      if (!audioState.graphConnected) {
+        var source = audioState.ctx.createMediaElementSource(bgm);
+        var gain = audioState.ctx.createGain();
+        gain.gain.value = BGM_VOLUME;
+        source.connect(gain);
+        gain.connect(audioState.ctx.destination);
+        audioState.gainNode = gain;
+        audioState.graphConnected = true;
+      }
+      if (audioState.gainNode) {
+        audioState.gainNode.gain.value = BGM_VOLUME;
+      }
+      // iOS 等で volume が効かなくても GainNode 側で 0.016 に絞る（二重減衰を防止）
+      bgm.volume = 1;
+      return true;
+    } catch (e) {
+      bgm.volume = BGM_VOLUME;
+      return false;
+    }
+  }
 
   function updateAudioButtonUI(isPlaying, customText) {
     var btn = document.getElementById("audio-toggle");
@@ -439,7 +483,14 @@
       bgm.setAttribute("src", targetSrc);
       bgm.load();
     }
-    bgm.volume = BGM_VOLUME;
+
+    var usingGain = ensureAudioGain();
+    if (!usingGain) {
+      bgm.volume = BGM_VOLUME;
+    }
+    if (audioState.ctx && audioState.ctx.state === "suspended" && fromUserAction) {
+      audioState.ctx.resume();
+    }
 
     var playPromise = bgm.play();
     if (playPromise && typeof playPromise.then === "function") {
@@ -500,6 +551,9 @@
     bgm.setAttribute("src", BGM_SOURCES[0]);
     bgm.volume = BGM_VOLUME;
     bgm.addEventListener("playing", function () {
+      if (audioState.ctx && audioState.ctx.state === "suspended") {
+        audioState.ctx.resume();
+      }
       audioState.playing = true;
       updateAudioButtonUI(true);
     });
