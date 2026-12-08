@@ -9,7 +9,7 @@
     title: "お誕生日おめでとう",
     whisper: "誰かが綴った物語の、新しい一行目が今日からはじまる。",
     letter:
-      "お誕生日おめでとうございます。\nあなたの毎日が、柔らかな光と穏やかな幸せに包まれますように。\nもし叶うなら、この季節の優しい記憶とともに、今日という日がいつまでも温かく心に残りますように。\n生まれてきてくれて、本当にありがとう。これからの一年にも、たくさんの祝福が降り注ぎますように。",
+      "お誕生日おめでとうございます。\nあなたの毎日が、柔らかな光と穏やかな幸せに包まれますように。\nもし叶うなら、この季節の優しい記憶とともに、今日という日がいつまでも温かく心に残りますように。\nこれからの一年にも、たくさんの祝福が降り注ぎますように。",
     sender: "心からの祝福を込めて",
   };
 
@@ -401,59 +401,34 @@
   }
 
   // =========================================
-  // 6. BGM再生（「レムの魔法.mp3」・PC/スマホ共通で1/5の極小音量）
+  // 6. BGM再生（「今はいいんだよ。.mp3」・PC/スマホ共通で1/5の極小音量＆確実停止）
   // =========================================
   var BGM_VOLUME = 0.016;
-  var BGM_SOURCES = ["レムの魔法.mp3", "../レムの魔法.mp3"];
+  var BGM_SOURCES = ["今はいいんだよ。.mp3", "../今はいいんだよ。.mp3"];
   var audioState = {
     element: document.getElementById("bgm-audio"),
     playing: false,
+    desiredPlaying: false,
     userMuted: false,
+    loading: false,
     sourceIndex: 0,
     ctx: null,
     gainNode: null,
-    graphConnected: false,
+    buffer: null,
+    bufferSource: null,
+    startedAt: 0,
+    pausedAt: 0,
+    useElementFallback: false,
   };
 
-  function ensureAudioGain() {
-    var bgm = audioState.element;
-    if (!bgm) return false;
-
-    // file:// 時は CORS 制限を避けるため通常の volume プロパティを使用
-    if (window.location.protocol === "file:") {
-      bgm.volume = BGM_VOLUME;
-      return false;
-    }
-
+  function canUseBufferAudio() {
     var AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) {
-      bgm.volume = BGM_VOLUME;
-      return false;
-    }
-
-    try {
-      if (!audioState.ctx) {
-        audioState.ctx = new AudioCtx();
-      }
-      if (!audioState.graphConnected) {
-        var source = audioState.ctx.createMediaElementSource(bgm);
-        var gain = audioState.ctx.createGain();
-        gain.gain.value = BGM_VOLUME;
-        source.connect(gain);
-        gain.connect(audioState.ctx.destination);
-        audioState.gainNode = gain;
-        audioState.graphConnected = true;
-      }
-      if (audioState.gainNode) {
-        audioState.gainNode.gain.value = BGM_VOLUME;
-      }
-      // iOS 等で volume が効かなくても GainNode 側で 0.016 に絞る（二重減衰を防止）
-      bgm.volume = 1;
-      return true;
-    } catch (e) {
-      bgm.volume = BGM_VOLUME;
-      return false;
-    }
+    return (
+      !audioState.useElementFallback &&
+      window.location.protocol !== "file:" &&
+      typeof window.fetch === "function" &&
+      !!AudioCtx
+    );
   }
 
   function updateAudioButtonUI(isPlaying, customText) {
@@ -469,9 +444,149 @@
     }
   }
 
-  function tryPlaySource(idx, fromUserAction) {
+  function ensureWebAudioContext(unlockFromGesture) {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioState.ctx) {
+      audioState.ctx = new AudioCtx();
+    }
+    if (!audioState.gainNode) {
+      audioState.gainNode = audioState.ctx.createGain();
+      audioState.gainNode.gain.value = BGM_VOLUME;
+      audioState.gainNode.connect(audioState.ctx.destination);
+    }
+    if (unlockFromGesture) {
+      if (audioState.ctx.state === "suspended") {
+        audioState.ctx.resume();
+      }
+      // iOS Safari 等で非同期デコード後にも確実に再生できるよう 1 サンプル無音でアンロック
+      try {
+        var silentBuf = audioState.ctx.createBuffer(1, 1, 22050);
+        var silentSrc = audioState.ctx.createBufferSource();
+        silentSrc.buffer = silentBuf;
+        silentSrc.connect(audioState.ctx.destination);
+        silentSrc.start(0);
+      } catch (e) {}
+    }
+    return audioState.ctx;
+  }
+
+  function decodeAudioCompat(ctx, arrayBuffer) {
+    return new Promise(function (resolve, reject) {
+      var maybePromise = ctx.decodeAudioData(
+        arrayBuffer,
+        function (decoded) {
+          resolve(decoded);
+        },
+        function (err) {
+          reject(err || new Error("decode failed"));
+        }
+      );
+      if (maybePromise && typeof maybePromise.then === "function") {
+        maybePromise.then(resolve).catch(reject);
+      }
+    });
+  }
+
+  function fetchAndDecodeBgm(idx) {
+    if (idx >= BGM_SOURCES.length) {
+      return Promise.reject(new Error("No BGM source available"));
+    }
+    return fetch(BGM_SOURCES[idx])
+      .then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.arrayBuffer();
+      })
+      .then(function (arrayBuf) {
+        var ctx = ensureWebAudioContext(false);
+        if (!ctx) throw new Error("No AudioContext");
+        return decodeAudioCompat(ctx, arrayBuf);
+      })
+      .catch(function () {
+        return fetchAndDecodeBgm(idx + 1);
+      });
+  }
+
+  function stopBufferSource() {
+    if (audioState.bufferSource) {
+      try {
+        audioState.bufferSource.stop(0);
+      } catch (e) {}
+      try {
+        audioState.bufferSource.disconnect();
+      } catch (e) {}
+      audioState.bufferSource = null;
+    }
+    if (audioState.ctx && audioState.buffer && audioState.playing) {
+      var elapsed = audioState.ctx.currentTime - audioState.startedAt;
+      audioState.pausedAt =
+        ((elapsed % audioState.buffer.duration) + audioState.buffer.duration) %
+        audioState.buffer.duration;
+    }
+    if (audioState.ctx && audioState.ctx.state === "running") {
+      try {
+        audioState.ctx.suspend();
+      } catch (e) {}
+    }
+    audioState.playing = false;
+    updateAudioButtonUI(false);
+  }
+
+  function playDecodedBuffer(fromUserAction) {
+    var ctx = ensureWebAudioContext(fromUserAction);
+    if (!ctx || !audioState.buffer || !audioState.desiredPlaying) return;
+
+    // 既存ソースがあれば必ず先に破棄（二重再生を完全防止）
+    if (audioState.bufferSource) {
+      try {
+        audioState.bufferSource.stop(0);
+      } catch (e) {}
+      try {
+        audioState.bufferSource.disconnect();
+      } catch (e) {}
+      audioState.bufferSource = null;
+    }
+
+    var startAfterResume = function () {
+      if (!audioState.desiredPlaying || !audioState.buffer) return;
+      var source = ctx.createBufferSource();
+      source.buffer = audioState.buffer;
+      source.loop = true;
+      source.connect(audioState.gainNode);
+      audioState.gainNode.gain.setValueAtTime(BGM_VOLUME, ctx.currentTime);
+
+      var offset = audioState.pausedAt % audioState.buffer.duration;
+      source.start(0, offset);
+      audioState.startedAt = ctx.currentTime - offset;
+      audioState.bufferSource = source;
+      audioState.playing = true;
+      updateAudioButtonUI(true);
+    };
+
+    if (ctx.state === "suspended") {
+      if (!fromUserAction) {
+        audioState.desiredPlaying = false;
+        audioState.playing = false;
+        updateAudioButtonUI(false);
+        return;
+      }
+      ctx
+        .resume()
+        .then(startAfterResume)
+        .catch(function () {
+          audioState.desiredPlaying = false;
+          audioState.playing = false;
+          updateAudioButtonUI(false);
+        });
+    } else {
+      startAfterResume();
+    }
+  }
+
+  function tryPlayElementSource(idx, fromUserAction) {
     var bgm = audioState.element;
     if (!bgm || idx >= BGM_SOURCES.length) {
+      audioState.desiredPlaying = false;
       audioState.playing = false;
       updateAudioButtonUI(false, fromUserAction ? "Audio Error" : "Sound Off");
       return;
@@ -483,33 +598,31 @@
       bgm.setAttribute("src", targetSrc);
       bgm.load();
     }
-
-    var usingGain = ensureAudioGain();
-    if (!usingGain) {
-      bgm.volume = BGM_VOLUME;
-    }
-    if (audioState.ctx && audioState.ctx.state === "suspended" && fromUserAction) {
-      audioState.ctx.resume();
-    }
+    bgm.muted = false;
+    bgm.volume = BGM_VOLUME;
 
     var playPromise = bgm.play();
     if (playPromise && typeof playPromise.then === "function") {
       playPromise
         .then(function () {
+          if (!audioState.desiredPlaying) {
+            bgm.pause();
+            return;
+          }
           audioState.playing = true;
           updateAudioButtonUI(true);
         })
         .catch(function (err) {
-          // 自動再生ブロック(NotAllowedError)の場合は別パスへ進まず待機
           if (err && err.name === "NotAllowedError" && !fromUserAction) {
+            audioState.desiredPlaying = false;
             audioState.playing = false;
             updateAudioButtonUI(false);
             return;
           }
-          // ファイルが見つからない・未対応等の場合は次のパス候補を試す
           if (idx + 1 < BGM_SOURCES.length) {
-            tryPlaySource(idx + 1, fromUserAction);
+            tryPlayElementSource(idx + 1, fromUserAction);
           } else {
+            audioState.desiredPlaying = false;
             audioState.playing = false;
             updateAudioButtonUI(false, fromUserAction ? "Audio Error" : "Sound Off");
           }
@@ -521,21 +634,57 @@
   }
 
   function startBgm(fromUserAction) {
-    tryPlaySource(audioState.sourceIndex, fromUserAction);
+    audioState.desiredPlaying = true;
+
+    if (canUseBufferAudio()) {
+      ensureWebAudioContext(fromUserAction);
+      if (audioState.buffer) {
+        playDecodedBuffer(fromUserAction);
+        return;
+      }
+      if (audioState.loading) {
+        if (fromUserAction) updateAudioButtonUI(false, "Loading...");
+        return;
+      }
+      audioState.loading = true;
+      if (fromUserAction) updateAudioButtonUI(false, "Loading...");
+
+      fetchAndDecodeBgm(0)
+        .then(function (decoded) {
+          audioState.loading = false;
+          audioState.buffer = decoded;
+          if (audioState.desiredPlaying) {
+            playDecodedBuffer(fromUserAction);
+          }
+        })
+        .catch(function () {
+          audioState.loading = false;
+          audioState.useElementFallback = true;
+          if (audioState.desiredPlaying) {
+            tryPlayElementSource(0, fromUserAction);
+          }
+        });
+      return;
+    }
+
+    tryPlayElementSource(audioState.sourceIndex, fromUserAction);
   }
 
   function stopBgm() {
+    audioState.desiredPlaying = false;
+    stopBufferSource();
+
     var bgm = audioState.element;
-    if (!bgm) return;
-    bgm.pause();
+    if (bgm) {
+      bgm.pause();
+      bgm.muted = true;
+    }
     audioState.playing = false;
     updateAudioButtonUI(false);
   }
 
   function toggleAudio() {
-    var bgm = audioState.element;
-    var isCurrentlyPlaying = bgm ? !bgm.paused : audioState.playing;
-    if (isCurrentlyPlaying) {
+    if (audioState.playing || audioState.desiredPlaying) {
       audioState.userMuted = true;
       stopBgm();
     } else {
@@ -547,20 +696,39 @@
 
   function setupAudioEvents() {
     var bgm = audioState.element;
-    if (!bgm) return;
-    bgm.setAttribute("src", BGM_SOURCES[0]);
-    bgm.volume = BGM_VOLUME;
-    bgm.addEventListener("playing", function () {
-      if (audioState.ctx && audioState.ctx.state === "suspended") {
-        audioState.ctx.resume();
-      }
-      audioState.playing = true;
-      updateAudioButtonUI(true);
-    });
-    bgm.addEventListener("pause", function () {
-      audioState.playing = false;
-      updateAudioButtonUI(false);
-    });
+    if (bgm) {
+      bgm.setAttribute("src", BGM_SOURCES[0]);
+      bgm.volume = BGM_VOLUME;
+      bgm.addEventListener("playing", function () {
+        if (audioState.useElementFallback || window.location.protocol === "file:") {
+          audioState.playing = true;
+          updateAudioButtonUI(true);
+        }
+      });
+      bgm.addEventListener("pause", function () {
+        if (audioState.useElementFallback || window.location.protocol === "file:") {
+          audioState.playing = false;
+          updateAudioButtonUI(false);
+        }
+      });
+    }
+
+    // サーバー配信時はデコード済みバッファだけ先読みして初回タップ時の遅延を減らす
+    if (canUseBufferAudio() && !audioState.buffer && !audioState.loading) {
+      audioState.loading = true;
+      fetchAndDecodeBgm(0)
+        .then(function (decoded) {
+          audioState.loading = false;
+          audioState.buffer = decoded;
+          if (audioState.desiredPlaying) {
+            playDecodedBuffer(false);
+          }
+        })
+        .catch(function () {
+          audioState.loading = false;
+          audioState.useElementFallback = true;
+        });
+    }
   }
 
   // =========================================
@@ -617,7 +785,7 @@
 
     var blessBtn = document.getElementById("bless-trigger");
     blessBtn.addEventListener("click", function () {
-      if (!audioState.playing && !audioState.userMuted) {
+      if (!audioState.playing && !audioState.desiredPlaying && !audioState.userMuted) {
         startBgm(true);
       }
       var rect = blessBtn.getBoundingClientRect();

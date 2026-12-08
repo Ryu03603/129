@@ -1177,8 +1177,9 @@ body {
     right: 0.75rem;
   }
 
-  .pill-label {
-    display: none;
+  .icon-pill {
+    padding: 0.45rem 0.78rem;
+    font-size: 0.66rem;
   }
 
   .hero-stage {
