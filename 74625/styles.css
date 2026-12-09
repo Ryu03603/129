@@ -551,20 +551,24 @@ body {
   letter-spacing: 0.28em;
 }
 
-.scroll-hint-line {
-  width: 1px;
-  height: 36px;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.9), rgba(70, 63, 56, 0.35));
-  animation: scrollLine 2.4s ease-in-out infinite;
+.scroll-hint-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: scrollArrowFloat 2.4s ease-in-out infinite;
 }
 
-@keyframes scrollLine {
+.scroll-hint-arrow svg {
+  display: block;
+}
+
+@keyframes scrollArrowFloat {
   0%, 100% {
-    transform: scaleY(0.75);
-    opacity: 0.5;
+    transform: translateY(-2px);
+    opacity: 0.58;
   }
   50% {
-    transform: scaleY(1);
+    transform: translateY(4px);
     opacity: 1;
   }
 }

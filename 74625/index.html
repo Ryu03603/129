@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Shippori+Mincho:wght@400;500;600&family=Space+Mono&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=10" />
+  <link rel="stylesheet" href="styles.css?v=11" />
 </head>
 <body>
   <!-- 和紙・羊皮紙のような質感用SVGフィルタ -->
@@ -101,7 +101,18 @@
 
       <a href="#seven-days" class="scroll-hint" aria-label="下へスクロール">
         <span class="scroll-hint-text">SEVEN DAYS OF BLESSING</span>
-        <span class="scroll-hint-line" aria-hidden="true"></span>
+        <span class="scroll-hint-arrow" aria-hidden="true">
+          <svg width="16" height="36" viewBox="0 0 16 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="scrollArrowGrad" x1="8" y1="2" x2="8" y2="34" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92" />
+                <stop offset="100%" stop-color="#463f38" stop-opacity="0.6" />
+              </linearGradient>
+            </defs>
+            <path d="M 8 2 L 8 33" stroke="url(#scrollArrowGrad)" stroke-width="1.15" stroke-linecap="round" />
+            <path d="M 3 27.5 L 8 33.5 L 13 27.5" stroke="#5b5248" stroke-opacity="0.72" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
       </a>
     </section>
 
@@ -229,7 +240,7 @@
   <!-- 花びら・光の祝福オーバーレイ用キャンバス -->
   <canvas id="blessing-burst" class="blessing-burst" aria-hidden="true"></canvas>
 
-  <script src="botanicals.js?v=10"></script>
-  <script src="script.js?v=10"></script>
+  <script src="botanicals.js?v=11"></script>
+  <script src="script.js?v=11"></script>
 </body>
 </html>
