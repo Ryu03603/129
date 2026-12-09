@@ -1052,7 +1052,7 @@
     },
     {
       day: "FRIDAY",
-      flowerJp: "透き通る銀杏と柔らかな葉",
+      flowerJp: "透き通る銀杏と優しく広がる葉",
       romajiLines: [
         "yasasiku",
         "tutumarete",

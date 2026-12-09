@@ -348,18 +348,62 @@
     }
   }
 
+  function triggerDandelionFluffBurst(originX, originY) {
+    if (!burstCanvas || !burstCtx) return;
+    resizeBurstCanvas();
+
+    var cx = typeof originX === "number" ? originX : window.innerWidth / 2;
+    var cy = typeof originY === "number" ? originY : window.innerHeight / 2;
+
+    for (var i = 0; i < 36; i++) {
+      var angle = Math.random() * Math.PI * 2;
+      var dist = Math.random() * 34;
+      var speed = 0.7 + Math.random() * 2.4;
+      burstItems.push({
+        kind: "dandelion",
+        x: cx + Math.cos(angle) * dist,
+        y: cy + Math.sin(angle) * dist - 8,
+        vx: Math.cos(angle) * speed + 0.35 + Math.random() * 0.6,
+        vy: Math.sin(angle) * speed * 0.7 - (1.0 + Math.random() * 1.4),
+        wind: 0.008 + Math.random() * 0.014,
+        swayPhase: Math.random() * Math.PI * 2,
+        size: 6.5 + Math.random() * 5.5,
+        rot: (Math.random() - 0.5) * 0.7,
+        vRot: (Math.random() - 0.5) * 0.02,
+        life: 1,
+        decay: 0.0038 + Math.random() * 0.0028,
+      });
+    }
+
+    if (!burstRunning) {
+      burstRunning = true;
+      requestAnimationFrame(stepBurst);
+    }
+  }
+
   function stepBurst() {
     if (!burstCtx) return;
     burstCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
 
     for (var i = burstItems.length - 1; i >= 0; i--) {
       var b = burstItems[i];
-      b.vx *= 0.985;
-      b.vy = b.vy * 0.985 + 0.025;
-      b.x += b.vx + Math.sin(b.life * 8) * 0.35;
-      b.y += b.vy;
-      b.rot += b.vRot;
-      b.life -= b.decay;
+
+      if (b.kind === "dandelion") {
+        b.swayPhase += 0.045;
+        b.vx = b.vx * 0.992 + b.wind;
+        b.vy = b.vy * 0.992 - 0.01;
+        b.x += b.vx + Math.sin(b.swayPhase) * 0.45;
+        b.y += b.vy + Math.cos(b.swayPhase * 0.7) * 0.18;
+        b.rot += b.vRot + Math.sin(b.swayPhase) * 0.006;
+        b.life -= b.decay;
+      } else {
+        b.vx *= 0.985;
+        b.vy = b.vy * 0.985 + 0.025;
+        b.x += b.vx + Math.sin(b.life * 8) * 0.35;
+        b.y += b.vy;
+        b.rot += b.vRot;
+        b.life -= b.decay;
+      }
 
       if (b.life <= 0) {
         burstItems.splice(i, 1);
@@ -369,9 +413,44 @@
       burstCtx.save();
       burstCtx.translate(b.x, b.y);
       burstCtx.rotate(b.rot);
-      var alpha = Math.min(1, b.life * 1.3);
+      var alpha = Math.min(1, b.life * 1.35);
 
-      if (b.isFluff) {
+      if (b.kind === "dandelion") {
+        // 本物のたんぽぽの綿毛（種＋細い柄＋扇状の繊毛）
+        var stemLen = b.size * 1.45;
+        burstCtx.strokeStyle = "rgba(255, 253, 245, " + (alpha * 0.85).toFixed(2) + ")";
+        burstCtx.lineWidth = 0.85;
+        burstCtx.beginPath();
+        burstCtx.moveTo(0, 0);
+        burstCtx.lineTo(0, stemLen);
+        burstCtx.stroke();
+
+        // 下端の小さな種
+        burstCtx.fillStyle = "rgba(244, 226, 186, " + (alpha * 0.92).toFixed(2) + ")";
+        burstCtx.beginPath();
+        burstCtx.ellipse(0, stemLen + 1.8, 1.3, 2.6, 0, 0, Math.PI * 2);
+        burstCtx.fill();
+
+        // 上部のパラシュート状冠毛（9本）
+        burstCtx.strokeStyle = "rgba(255, 254, 249, " + (alpha * 0.92).toFixed(2) + ")";
+        burstCtx.lineWidth = 0.75;
+        for (var p = -4; p <= 4; p++) {
+          var pa = -Math.PI / 2 + p * 0.25;
+          var plen = b.size * (1 - Math.abs(p) * 0.05);
+          var px = Math.cos(pa) * plen;
+          var py = Math.sin(pa) * plen;
+          burstCtx.beginPath();
+          burstCtx.moveTo(0, 0);
+          burstCtx.lineTo(px, py);
+          burstCtx.stroke();
+        }
+
+        // 中心のほのかな光
+        burstCtx.fillStyle = "rgba(255, 253, 244, " + (alpha * 0.75).toFixed(2) + ")";
+        burstCtx.beginPath();
+        burstCtx.arc(0, 0, 1.5, 0, Math.PI * 2);
+        burstCtx.fill();
+      } else if (b.isFluff) {
         // たんぽぽの綿毛風の放射光
         burstCtx.strokeStyle = b.colorPrefix + alpha.toFixed(2) + ")";
         burstCtx.lineWidth = 0.9;
@@ -735,10 +814,32 @@
   // 7. モーダル制御（曜日詳細・カスタマイズ）
   // =========================================
   var dayModal = document.getElementById("day-modal");
+  var modalDayVisual = document.getElementById("modal-day-visual");
+  var modalDayHint = document.getElementById("modal-day-hint");
+  var activeModalDay = null;
   // var customizeModal = document.getElementById("customize-modal");
 
   function openDayModal(item) {
-    document.getElementById("modal-day-visual").innerHTML = item.svg();
+    activeModalDay = item.day;
+    modalDayVisual.innerHTML = item.svg();
+    modalDayVisual.classList.remove("is-puffing");
+
+    if (item.day === "THURSDAY") {
+      modalDayVisual.classList.add("is-dandelion");
+      modalDayVisual.removeAttribute("aria-hidden");
+      modalDayVisual.setAttribute("role", "button");
+      modalDayVisual.setAttribute("tabindex", "0");
+      modalDayVisual.setAttribute("aria-label", "たんぽぽに触れて綿毛を飛ばす");
+      if (modalDayHint) modalDayHint.hidden = false;
+    } else {
+      modalDayVisual.classList.remove("is-dandelion");
+      modalDayVisual.setAttribute("aria-hidden", "true");
+      modalDayVisual.removeAttribute("role");
+      modalDayVisual.removeAttribute("tabindex");
+      modalDayVisual.removeAttribute("aria-label");
+      if (modalDayHint) modalDayHint.hidden = true;
+    }
+
     document.getElementById("modal-day-name").textContent = item.day;
     document.getElementById("modal-day-romaji").textContent = item.romajiFull;
     document.getElementById("modal-day-flower").textContent = item.flowerJp;
@@ -747,7 +848,25 @@
     document.getElementById("day-modal-close").focus();
   }
 
+  function puffModalDandelion() {
+    if (activeModalDay !== "THURSDAY" || !modalDayVisual) return;
+    modalDayVisual.classList.remove("is-puffing");
+    void modalDayVisual.offsetWidth;
+    modalDayVisual.classList.add("is-puffing");
+
+    var rect = modalDayVisual.getBoundingClientRect();
+    triggerDandelionFluffBurst(
+      rect.left + rect.width * 0.48,
+      rect.top + rect.height * 0.42
+    );
+  }
+
   function closeDayModal() {
+    activeModalDay = null;
+    if (modalDayVisual) {
+      modalDayVisual.classList.remove("is-dandelion", "is-puffing");
+    }
+    if (modalDayHint) modalDayHint.hidden = true;
     dayModal.hidden = true;
   }
 
@@ -810,6 +929,16 @@
     dayModal.addEventListener("click", function (e) {
       if (e.target === dayModal) closeDayModal();
     });
+
+    if (modalDayVisual) {
+      modalDayVisual.addEventListener("click", puffModalDandelion);
+      modalDayVisual.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          puffModalDandelion();
+        }
+      });
+    }
 
     /* カスタマイズ用イベントはいったんコメントアウト
     document
